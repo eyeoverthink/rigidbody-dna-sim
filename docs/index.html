@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rigidbody DNA Crossover Simulator v1.0.0 — Deterministic 60Hz Physics &amp; Genetics</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #070d16;
+      --panel: #0f172a;
+      --alt: #0b1220;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 18px; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    .container { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
+    header, section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { margin: 0; font-size: 1.2rem; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 0.84rem; margin-top: 3px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    label { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    input, select, button {
+      background: var(--alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 0.84rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0369a1; border-color: #0284c7; color: #fff; }
+    button.good { background: #15803d; border-color: #16a34a; color: #fff; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-family: var(--mono); font-size: 0.78rem; border: 1px solid var(--border); }
+    .pill.ok { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(34,197,94,0.12); }
+    .pill.bad { border-color: rgba(239,68,68,0.45); color: #fca5a5; background: rgba(239,68,68,0.12); }
+    .main-grid { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 14px; }
+    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+    canvas {
+      width: 100%; height: auto; display: block;
+      background: #040811; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .stat-card { background: var(--alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .stat-label { font-size: 0.74rem; color: var(--muted); }
+    .stat-value { font-family: var(--mono); font-size: 0.92rem; margin-top: 2px; color: #f8fafc; }
+    pre {
+      margin: 8px 0 0; background: #050911; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-family: var(--mono); font-size: 0.75rem; overflow: auto; max-height: 150px;
+    }
+    .table-wrap { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-family: var(--mono); }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { position: sticky; top: 0; background: var(--alt); color: var(--muted); }
+    footer { text-align: center; color: var(--muted); font-size: 0.78rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Rigidbody DNA Crossover Simulator v1.0.0</h1>
+        <div class="sub">100% Offline 60Hz 2D Circle Physics (1280×720) · Exact 256-bp ATGC Partition (Parent A% + Parent B% = 100%) · WebCrypto SHA-256 Lineage Ledger</div>
+      </div>
+      <div class="controls">
+        <span id="chainBadge" class="pill ok">SHA-256 Chain: Ready</span>
+        <span id="tickBadge" class="pill">Tick: 0</span>
+      </div>
+    </header>
+
+    <section class="controls">
+      <label>Seed <input id="seedInput" type="number" value="20261203" style="width: 115px;" /></label>
+      <label>Mode
+        <select id="modeSelect">
+          <option value="single-point">Single-Point Crossover</option>
+          <option value="uniform">Uniform Crossover</option>
+        </select>
+      </label>
+      <label>Mutation Rate <input id="mutInput" type="number" step="0.005" min="0" max="0.25" value="0.01" style="width: 78px;" /></label>
+      <button id="btnPlay" class="primary">Pause</button>
+      <button id="btnStep">Step +60 Ticks</button>
+      <button id="btnReset">Reset</button>
+      <button id="btnForceCross" class="good">Force Crossover Audit</button>
+      <button id="btnVerifyChain">Verify SHA-256 Chain</button>
+    </section>
+
+    <div class="main-grid">
+      <section>
+        <canvas id="arenaCanvas" width="1280" height="720"></canvas>
+      </section>
+
+      <section>
+        <div style="font-weight: 700; font-size: 0.95rem;">Live Telemetry &amp; Exact Genetics Readout</div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Population / Collisions</div><div id="popStat" class="stat-value">10 / 0</div></div>
+          <div class="stat-card"><div class="stat-label">Lineage Blocks</div><div id="blockStat" class="stat-value">0</div></div>
+          <div class="stat-card"><div class="stat-label">Parent A / B (Exact 100%)</div><div id="inheritStat" class="stat-value">—</div></div>
+          <div class="stat-card"><div class="stat-label">Child Entropy H(X)</div><div id="entropyStat" class="stat-value">—</div></div>
+        </div>
+        <div style="margin-top: 10px; font-size: 0.8rem; color: var(--muted);">Latest Child 6-Frame Peptide Translation</div>
+        <pre id="peptideBox">Trigger or wait for a collision crossover to inspect 6-frame NCBI peptides.</pre>
+        <div id="chainStatus" style="margin-top: 8px; font-family: var(--mono); font-size: 0.78rem; color: #86efac;">Chain status: pending verification</div>
+      </section>
+    </div>
+
+    <section>
+      <div style="font-weight: 700; font-size: 0.92rem;">SHA-256 Hash-Chained Crossover Lineage Ledger</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Tick</th>
+              <th>Parents → Child</th>
+              <th>Mode</th>
+              <th>Parent A %</th>
+              <th>Parent B %</th>
+              <th>Sum %</th>
+              <th>Mutations</th>
+              <th>Block SHA-256</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      eyeoverthink/rigidbody-dna-sim v1.0.0 · Apache-2.0 · Zero runtime dependencies · Zero external network calls
+    </footer>
+  </div>
+
+  <script type="module">
+    import {
+      ARENA_WIDTH,
+      ARENA_HEIGHT,
+      SimulationWorld,
+      verifyLineageChain,
+    } from "./sim-engine.js";
+
+    const canvas = document.getElementById("arenaCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let world = null;
+    let running = true;
+
+    function initWorld() {
+      const seed = Number(document.getElementById("seedInput").value) || 20261203;
+      world = new SimulationWorld({
+        seed,
+        initialCount: 12,
+        crossoverMode: document.getElementById("modeSelect").value,
+        mutationRate: Number(document.getElementById("mutInput").value) || 0.01,
+      });
+      world.forceCrossoverAudit();
+      world.commitPendingBlocks().then(syncUI);
+    }
+
+    function drawWorld() {
+      ctx.fillStyle = "#040811";
+      ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= ARENA_WIDTH; x += 160) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ARENA_HEIGHT); ctx.stroke();
+      }
+      for (let y = 0; y <= ARENA_HEIGHT; y += 144) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ARENA_WIDTH, y); ctx.stroke();
+      }
+
+      for (const b of world.bodies) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${b.traits.hue}, 78%, 54%, 0.28)`;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = `hsl(${b.traits.hue}, 85%, 64%)`;
+        ctx.stroke();
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "11px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`#${b.id} g${b.generation}`, b.x, b.y);
+      }
+    }
+
+    function syncUI() {
+      document.getElementById("tickBadge").textContent = `Tick: ${world.tick}`;
+      document.getElementById("popStat").textContent = `${world.bodies.length} / ${world.collisionCount}`;
+      document.getElementById("blockStat").textContent = String(world.lineageChain.length);
+
+      const last = world.lastCrossover;
+      if (last) {
+        const sum = (last.pctA + last.pctB).toFixed(1);
+        document.getElementById("inheritStat").textContent = `${last.pctA.toFixed(1)}% / ${last.pctB.toFixed(1)}% (= ${sum}%)`;
+        document.getElementById("entropyStat").textContent = `${last.entropy.toFixed(4)} bits`;
+        document.getElementById("peptideBox").textContent =
+          `Child #${last.childId} (mut=${last.mutationCount}):\n` +
+          `F1: ${last.peptides.f1.slice(0, 48)}\n` +
+          `F2: ${last.peptides.f2.slice(0, 48)}\n` +
+          `R1: ${last.peptides.r1.slice(0, 48)}`;
+      }
+
+      const tbody = document.getElementById("ledgerRows");
+      tbody.innerHTML = "";
+      const recent = world.lineageChain.slice(-15).reverse();
+      for (const blk of recent) {
+        const tr = document.createElement("tr");
+        const sumPct = (blk.pctA + blk.pctB).toFixed(1);
+        tr.innerHTML = `
+          <td>${blk.index}</td>
+          <td>${blk.tick}</td>
+          <td>#${blk.parentAId} × #${blk.parentBId} → #${blk.childId}</td>
+          <td>${blk.mode}</td>
+          <td>${blk.pctA.toFixed(2)}%</td>
+          <td>${blk.pctB.toFixed(2)}%</td>
+          <td>${sumPct}%</td>
+          <td>${blk.mutationCount}</td>
+          <td>${blk.blockHash.slice(0, 16)}...</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function verifyUI() {
+      await world.commitPendingBlocks();
+      const res = await verifyLineageChain(world.lineageChain);
+      const badge = document.getElementById("chainBadge");
+      badge.textContent = res.valid ? `SHA-256 Chain: VALID (${res.blocksChecked})` : `SHA-256 Chain: INVALID`;
+      badge.className = `pill ${res.valid ? "ok" : "bad"}`;
+      document.getElementById("chainStatus").textContent = res.reason;
+      syncUI();
+    }
+
+    document.getElementById("btnPlay").addEventListener("click", (e) => {
+      running = !running;
+      e.target.textContent = running ? "Pause" : "Resume";
+    });
+    document.getElementById("btnStep").addEventListener("click", async () => {
+      world.step(60);
+      await world.commitPendingBlocks();
+      drawWorld();
+      syncUI();
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      initWorld();
+    });
+    document.getElementById("btnForceCross").addEventListener("click", async () => {
+      world.crossoverMode = document.getElementById("modeSelect").value;
+      world.mutationRate = Number(document.getElementById("mutInput").value) || 0.01;
+      world.forceCrossoverAudit();
+      await world.commitPendingBlocks();
+      syncUI();
+    });
+    document.getElementById("btnVerifyChain").addEventListener("click", verifyUI);
+    document.getElementById("modeSelect").addEventListener("change", (e) => {
+      if (world) world.crossoverMode = e.target.value;
+    });
+    document.getElementById("mutInput").addEventListener("change", (e) => {
+      if (world) world.mutationRate = Number(e.target.value) || 0.01;
+    });
+
+    async function frameLoop() {
+      if (running && world) {
+        world.step(1);
+        if (world.pendingCrossovers.length > 0) {
+          await world.commitPendingBlocks();
+        }
+        drawWorld();
+        if (world.tick % 6 === 0) syncUI();
+      }
+      requestAnimationFrame(frameLoop);
+    }
+
+    initWorld();
+    requestAnimationFrame(frameLoop);
+  </script>
+</body>
+</html>
