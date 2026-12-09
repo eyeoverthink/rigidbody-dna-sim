@@ -1,19 +1,22 @@
 {
-  "name": "rigidbody-dna-sim",
-  "version": "1.0.0",
-  "type": "module",
-  "description": "Zero-dependency deterministic 60Hz 2D circle rigidbody physics + 256-bp ATGC crossover genetics + WebCrypto SHA-256 lineage ledger.",
-  "license": "Apache-2.0",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/eyeoverthink/rigidbody-dna-sim.git"
-  },
-  "homepage": "https://eyeoverthink.github.io/rigidbody-dna-sim/",
-  "main": "src/sim-engine.js",
-  "scripts": {
-    "test": "node --test test/sim-engine.test.js"
-  },
-  "engines": {
-    "node": ">=20.0.0"
-  }
+    "name":  "@eyeoverthink/rigidbody-dna-sim",
+    "version":  "1.0.0",
+    "type":  "module",
+    "description":  "Zero-dependency deterministic 60Hz 2D circle rigidbody physics + 256-bp ATGC crossover genetics + WebCrypto SHA-256 lineage ledger.",
+    "license":  "Apache-2.0",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/eyeoverthink/rigidbody-dna-sim.git"
+                   },
+    "homepage":  "https://eyeoverthink.github.io/rigidbody-dna-sim/",
+    "main":  "src/sim-engine.js",
+    "scripts":  {
+                    "test":  "node --test test/sim-engine.test.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=20.0.0"
+                },
+    "publishConfig":  {
+                          "access":  "public"
+                      }
 }
